@@ -106,7 +106,21 @@ const TeenLoginPage: React.FC<TeenLoginPageProps> = ({ onBack }) => {
         }
         setIsLoading(true);
         try {
-            await signInWithEmailAndPassword(auth, email, password);
+            const credential = await signInWithEmailAndPassword(auth, email, password);
+            const userDoc = await getDoc(doc(db, 'users', credential.user.uid));
+            const role = userDoc.exists() ? userDoc.data()?.role : null;
+            // Age/parent gates apply only to teens. Let admin through so AuthContext
+            // can route to the admin dashboard; send other roles back to their login.
+            if (role === 'employer') {
+                await auth.signOut();
+                setError('חשבון זה רשום כמעסיק. יש להיכנס ממסך המעסיקים.');
+                return;
+            }
+            if (role && role !== 'teen' && role !== 'admin') {
+                await auth.signOut();
+                setError('חשבון זה רשום כתפקיד אחר.');
+                return;
+            }
         } catch (err: any) {
             if (err.code === 'auth/too-many-requests') {
                 setError('יותר מדי ניסיונות. נסה שוב מאוחר יותר.');

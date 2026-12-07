@@ -89,7 +89,16 @@ const App: React.FC = () => {
     }
   }, [view, role, user, userName, logout, teenProfile, profile]);
 
-  if (approvalToken) {
+  // Parent OTP links use ?approve=. Staff sessions must not be trapped on that page.
+  // Wait for auth to resolve so an admin is not flashed into the teen consent flow.
+  if (approvalToken && loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
+        <div className="text-2xl font-bold text-gray-700">טוען...</div>
+      </div>
+    );
+  }
+  if (approvalToken && role !== 'admin' && role !== 'employer') {
     return <ParentApprovalPage token={approvalToken} />;
   }
 
