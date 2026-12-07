@@ -4,6 +4,7 @@ import { User, signOut } from 'firebase/auth';
 import { auth, db } from '@/firebase';
 import { collection, query, where, onSnapshot, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { ClockIcon, LogOutIcon, CheckCircleIcon } from '@/components/icons';
+import { approvalBaseUrl } from '@/utils/phone';
 
 interface WaitingForParentApprovalProps {
     user: User;
@@ -25,8 +26,7 @@ const WaitingForParentApproval: React.FC<WaitingForParentApprovalProps> = ({ use
             if (!snapshot.empty) {
                 const docData = snapshot.docs[0].data();
                 const token = docData.token;
-                const baseUrl = window.location.origin;
-                setApprovalLink(`${baseUrl}?approve=${token}`);
+                setApprovalLink(`${approvalBaseUrl()}?approve=${token}`);
             }
         });
 
