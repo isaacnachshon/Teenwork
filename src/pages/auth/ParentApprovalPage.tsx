@@ -6,6 +6,7 @@ import { doc, getDoc, getFirestore, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { firebaseConfig, initAppCheckFor } from '@/firebase';
 import { ShieldCheckIcon, CheckCircleIcon, ClockIcon } from '@/components/icons';
+import { toE164Israel, otpSendErrorMessage } from '@/utils/phone';
 
 interface ParentApprovalPageProps {
     token: string;
@@ -83,15 +84,20 @@ const ParentApprovalPage: React.FC<ParentApprovalPageProps> = ({ token }) => {
             const parentAuth = getParentAuth();
 
             // Must match parentPhoneMatches() in firestore.rules
-            const digits = approvalData.parentPhone.replace(/[^0-9]/g, '');
-            const phone = digits.startsWith('0') ? '+972' + digits.substring(1) : '+' + digits;
+            const phone = toE164Israel(approvalData.parentPhone);
+            if (!phone) {
+                setError('מספר הטלפון אינו תקין.');
+                return;
+            }
 
             if (recaptchaVerifierRef.current) {
                 recaptchaVerifierRef.current.clear();
             }
 
+            // Invisible reCAPTCHA is more reliable on mobile than a visible checkbox
+            // that the user may never complete before signInWithPhoneNumber runs.
             recaptchaVerifierRef.current = new RecaptchaVerifier(parentAuth, 'recaptcha-container', {
-                size: 'normal',
+                size: 'invisible',
                 callback: () => {},
                 'expired-callback': () => {
                     setError('ה-reCAPTCHA פג תוקף. נסה שוב.');
@@ -105,13 +111,7 @@ const ParentApprovalPage: React.FC<ParentApprovalPageProps> = ({ token }) => {
             setStep('otp');
         } catch (err: any) {
             console.error('Error sending OTP:', err);
-            if (err.code === 'auth/invalid-phone-number') {
-                setError('מספר הטלפון אינו תקין.');
-            } else if (err.code === 'auth/too-many-requests') {
-                setError('יותר מדי ניסיונות. נסה שוב מאוחר יותר.');
-            } else {
-                setError('שגיאה בשליחת קוד האימות. נסה שוב.');
-            }
+            setError(otpSendErrorMessage(err?.code));
         } finally {
             setIsSending(false);
         }

@@ -130,10 +130,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Keep in sync with toE164Israel() in src/utils/phone.ts
+    function parentPhoneToE164(phone) {
+      let digits = phone.replace('[^0-9]', '');
+      let rest = digits.size() >= 3 && digits[0:3] == '972'
+        ? digits[3:digits.size()]
+        : (digits.size() > 0 && digits[0:1] == '0' ? digits[1:digits.size()] : digits);
+      return '+972' + rest;
+    }
     function parentPhoneMatches(data) {
-      let digits = data.parentPhone.replace('[^0-9]', '');
-      let e164 = digits[0:1] == '0' ? '+972' + digits[1:digits.size()] : '+' + digits;
-      return isLoggedIn() && request.auth.token.get('phone_number', '') == e164;
+      return isLoggedIn() && request.auth.token.get('phone_number', '') == parentPhoneToE164(data.parentPhone);
     }
 
     match /parentalApprovals/{approvalId} {
